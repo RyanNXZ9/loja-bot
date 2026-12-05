@@ -1,0 +1,50 @@
+# Dependências e caches
+node_modules/
+.npm/
+.cache/
+coverage/
+
+# Segredos locais; os modelos vazios são públicos
+.env
+.env.*
+!.env.example
+!.env.*.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+*credentials*.json
+*secrets*.json
+
+# Dados de operação, dumps, bancos, relatórios e backups
+data/
+backups/
+exports/
+logs/
+audit-reports/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sql
+*.dump
+*.bak
+*.backup
+*.csv
+*.zip
+*.7z
+*.tar
+*.gz
+gitleaks*.json
+
+# Arquivos da máquina e do editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
