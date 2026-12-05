@@ -4,6 +4,39 @@ Bot de vendas para Discord com Pix, catálogo por botões, pedidos, planos e ent
 
 Projeto para a competição de desenvolvimento da comunidade **CodeNexus**: [discord.gg/codenexus](https://discord.gg/codenexus).
 
+## Capturas da interface
+
+Capturas fornecidas pelo responsável pelo projeto, com dados pessoais e operacionais ocultados. Oito imagens receberam edição com IA para anonimização e podem apresentar pequenas diferenças visuais.
+
+![Painel principal da loja](docs/images/painel.png)
+
+<details>
+<summary>Ver aparência, produtos, entregas, amostras e relatórios</summary>
+
+| Aparência da loja | Produto e planos |
+|---|---|
+| <img src="docs/images/aparencia.png" alt="Configuração de aparência" width="420"> | <img src="docs/images/produto-planos.png" alt="Planos e opções do produto" width="420"> |
+
+| Entrega do produto | Avisos de pagamento |
+|---|---|
+| <img src="docs/images/entrega-produto.png" alt="Formulário de entrega com link ocultado" width="420"> | <img src="docs/images/avisos.png" alt="Configuração do canal de avisos" width="420"> |
+
+| Anúncios programados | Relatório de vendas |
+|---|---|
+| <img src="docs/images/anuncios.png" alt="Anúncios programados" width="420"> | <img src="docs/images/relatorio.png" alt="Relatório com métricas ocultadas" width="320"> |
+
+| Amostra para análise | Aprovação automática |
+|---|---|
+| <img src="docs/images/analise-amostra.png" alt="Pedido de análise de amostra" width="420"> | <img src="docs/images/amostra-aprovada.png" alt="Aviso de amostra aprovada" width="420"> |
+
+### Referência de histórico individual
+
+![Histórico individual de cliente com dados ocultados](docs/images/historico-cliente.png)
+
+Essa tela foi fornecida como referência de outra instalação. **O histórico individual agregado por cliente não está implementado nesta cópia do código.** O canal de feedbacks descrito abaixo registra vendas confirmadas, uma mensagem por venda.
+
+</details>
+
 ## Recursos
 
 | Recurso | Comportamento |
@@ -84,6 +117,34 @@ O código inicia o cliente com a intent `Guilds`. A leitura de anexos de terceir
 No fluxo manual: o cliente abre o pagamento, toca em **Já paguei**, a equipe confere o crédito e usa **Confirmar e entregar** ou `/entregar`. Se a DM estiver fechada, acompanhe o retorno da entrega e trate o envio manualmente.
 
 O [guia de uso](docs/GUIA-DE-USO.md) detalha produtos, planos, keys, amostras, anúncios e vídeos.
+
+## Organize os três canais
+
+Crie os canais de texto **`db-bot`**, **`aviso-bot`** e **`db-clientes`** antes de configurar a loja para manter dados, conferências e registros separados. Essa é a organização sugerida pela captura; os nomes não são fixos no código, pois o bot trabalha com IDs.
+
+![Organização dos canais db-bot, aviso-bot e db-clientes](docs/images/canais.png)
+
+| Canal | Função nesta versão | Onde configurar o ID |
+|---|---|---|
+| `db-bot` | Persistência principal: configurações, produtos, pedidos, compradores e keys em mensagens JSON. Não apague nem edite os registros manualmente. | Na variável `DB_CHANNEL_ID` do seu `.env` privado ou do ambiente da hospedagem. |
+| `aviso-bot` | Recebe pedidos que o cliente marcou como pagos, com botões de conferência e entrega. | `/painel` → **Avisos** → selecione `aviso-bot`. O seletor grava o ID automaticamente. |
+| `db-clientes` | Pode receber os anúncios de vendas confirmadas, com produto, valor e comprador; fica como registro organizado das vendas. Não é um segundo banco nem gera o histórico individual agregado da captura. | `/painel` → **Feedbacks** → selecione `db-clientes`. É opcional e o seletor grava o ID automaticamente. |
+
+Mantenha os três canais privados, visíveis apenas para o bot e a equipe responsável. Em cada um, negue **Ver canal** para `@everyone` e revise permissões herdadas e exceções de outros cargos. Para o bot, permita **Ver canal**, **Enviar mensagens**, **Ler histórico de mensagens** e **Inserir links**. O canal `db-clientes` contém dados de compradores e valores: não use um canal público para esse registro.
+
+### Como copiar os IDs
+
+No Discord, ative **Configurações do usuário → Avançado → Modo desenvolvedor**. Clique com o botão direito no canal e escolha **Copiar ID do canal**. Para `db-bot`, cole o ID real depois de `DB_CHANNEL_ID=` somente na sua cópia privada do `.env` e reinicie o bot. Nunca preencha o `.env.example` público.
+
+Os canais de avisos e feedbacks são escolhidos pelo painel; você não precisa colar IDs em arquivos JavaScript nem criar variáveis que o código não lê.
+
+### Onde o código usa esses IDs
+
+- **Banco:** [`resolverCanal()` em `src/db.js`](src/db.js#L33) lê `process.env.DB_CHANNEL_ID` e busca o canal. Sem essa variável, procura ou cria `loja-dados`; ele não escolhe `db-bot` apenas pelo nome.
+- **Avisos:** [`rotaAvisos()` em `src/handlers/admin.js`](src/handlers/admin.js#L200) recebe `i.values[0]` do seletor e salva `db.salvarConfig({ canalAvisos: canalId })`. [`enviarCanalAvisos()` em `src/loja.js`](src/loja.js#L102) usa `cfg.canalAvisos` para enviar os pedidos.
+- **Registro de vendas:** [`rotaFeedbacks()` em `src/handlers/admin.js`](src/handlers/admin.js#L394) salva `db.salvarConfig({ canalFeedbacks: canalId })`. [`anunciarVendaFeedback()` em `src/loja.js`](src/loja.js#L224) usa `cfg.canalFeedbacks` para publicar a venda confirmada.
+
+As escolhas do painel ficam persistidas no canal de dados. Configure `DB_CHANNEL_ID` antes do primeiro uso; trocar esse canal depois aponta o bot para outro conjunto de registros e não migra os dados automaticamente.
 
 ## Dados e integrações
 
