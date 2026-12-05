@@ -1,8 +1,127 @@
+<div align="center">
+
 # Loja Bot
 
-Bot de vendas para Discord com Pix, catálogo por botões, pedidos, planos e entrega por mensagem privada. Feito em Node.js com discord.js, com persistência em um canal do próprio Discord.
+### Sua loja no Discord. Do pagamento à entrega.
 
-Projeto para a competição de desenvolvimento da comunidade **CodeNexus**: [discord.gg/codenexus](https://discord.gg/codenexus).
+**Pix automático com Z-Pay · Confirmação manual · Integração adaptável a outros gateways**
+
+Catálogo por botões, produtos digitais, planos, cargos, keys e campanhas — gerenciados pelo próprio Discord.
+
+[![Z-Pay: entrega automática](https://img.shields.io/badge/Z--Pay-Entrega%20autom%C3%A1tica-16a34a?style=for-the-badge)](#pagamentos)
+[![Pix: modo manual](https://img.shields.io/badge/Pix-Modo%20manual-2563eb?style=for-the-badge)](#entrega-manual)
+[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-7c3aed?style=for-the-badge)](LICENSE)
+
+**Projeto para a competição de desenvolvimento da comunidade CodeNexus**
+
+[Conheça a CodeNexus](https://discord.gg/codenexus) · [Ver as telas](#capturas-da-interface) · [Instalar](#instalação) · [Configurar os canais](#organize-os-três-canais)
+
+</div>
+
+---
+
+## Pagamentos
+
+### Z-Pay em destaque: da cobrança à entrega automática
+
+O principal fluxo integrado do projeto conecta a cobrança Pix da **Z-Pay** à entrega do produto. O cliente escolhe o produto e o plano, recebe a cobrança e, quando a integração reconhece a confirmação, o bot segue com a entrega configurada.
+
+| 1. Escolha | 2. Pagamento | 3. Confirmação | 4. Entrega |
+|---|---|---|---|
+| Produto e plano nos botões do Discord | Cobrança Pix criada pela API da Z-Pay | O bot consulta o gateway periodicamente | Mensagem, link, cargo e/ou key, conforme o produto |
+
+**Para ativar:** configure `ZPAY_CLIENT_ID` e `ZPAY_CLIENT_SECRET` na sua cópia privada do `.env`. Com as duas credenciais preenchidas, a opção de entrega automática passa a fazer parte do fluxo de compra. O modo manual continua disponível.
+
+<table>
+<tr>
+<th>Z-Pay integrada</th>
+<th>Entrega manual</th>
+<th>Seu gateway</th>
+</tr>
+<tr>
+<td>Criação de cobrança Pix e consulta do pagamento ligadas ao fluxo de entrega.</td>
+<td>Receba com a chave Pix configurada e confirme o crédito pelo painel, sem API de pagamento.</td>
+<td>Adapte a integração à API do provedor escolhido, mantendo catálogo, pedidos e entrega.</td>
+</tr>
+</table>
+
+### Entrega manual
+
+Prefere conferir os pagamentos? O bot também gera **Pix Copia e Cola com o valor do pedido**, mostra o QR configurado e avisa a equipe quando o cliente toca em **Já paguei**. Depois da conferência no banco, use **Confirmar e entregar** ou `/entregar`: o bot processa o envio e os demais itens da entrega.
+
+**Já paguei é um aviso do cliente; a confirmação manual depende da equipe.** Para operar somente nesse modo, deixe as credenciais da Z-Pay vazias e configure o Pix pelo `/painel`.
+
+### Integre o gateway que preferir
+
+O projeto é aberto para adaptar **outros gateways que ofereçam a API de cobrança e confirmação necessária**. A integração fornecida nesta versão é a **Z-Pay**; cada novo provedor exige implementar seu contrato de API, credenciais e interpretação de status. Não existe compatibilidade universal pronta para uso.
+
+| Ponto de integração | O que adaptar |
+|---|---|
+| [`src/zpay.js`](src/zpay.js) | Autenticação, URL, criação de cobrança e consulta/confirmação do pagamento |
+| `criarCobranca()` | Mantém o retorno usado pela loja: `ok`, `paymentId`, `copyPaste` e `qrCodeBase64` opcional |
+| `checarPagamento()` | Traduz a resposta do provedor para `paid`, `pending` ou `erro` |
+| [`src/zpay-poller.js`](src/zpay-poller.js) | Consulta periódica e prazo de expiração; adapte também se o provedor exigir webhook |
+| [`.env.example`](.env.example) | Documente somente os nomes das variáveis e valores vazios; segredos ficam no ambiente privado |
+
+O adaptador deve validar a confirmação real do pagamento antes de retornar `paid`. A entrega, os cargos e as keys podem continuar usando o fluxo da loja após a adaptação.
+
+<details>
+<summary><strong>Detalhes da integração Z-Pay nesta versão</strong></summary>
+
+- Consulta de pedidos a cada **15 segundos**, com expiração de cobranças pendentes após **30 minutos**, conforme as constantes de `src/zpay-poller.js`.
+- O código inclui `TAXA_ENTREGA_AUTO`, atualmente com valor de **R$ 2,00**, em `src/zpay.js`. Esse é um valor configurado no projeto; confira as condições atuais do provedor antes de operar.
+- A confirmação usa o endpoint implementado no adaptador. Esta revisão não realizou transações reais nem validou o contrato vigente da API.
+- O QR do fluxo Z-Pay pode usar um serviço externo de geração de imagem. Veja [Dados e integrações](#dados-e-integrações).
+
+</details>
+
+---
+
+## Tudo o que o bot faz
+
+### Loja, pedidos e entregas
+
+| Recurso | O que você gerencia |
+|---|---|
+| **Catálogo por botões** | Criação, edição e exclusão de produtos; preço, descrição, imagens e cards publicados |
+| **Estoque e planos** | Quantidade limitada ou ilimitada e várias durações/preços no mesmo produto; atualização dos cards após mudanças |
+| **Dois caminhos de pagamento** | Pix pela Z-Pay com confirmação automática ou Pix com conferência e liberação manual |
+| **Entrega configurável** | Mensagem personalizada, link do produto, cargo do Discord e key de licença, conforme as opções do produto |
+| **Pedidos organizados** | Acompanhamento de pedidos abertos, aviso de pagamento, confirmação, cancelamento e entrega |
+| **Relatórios** | Vendas do dia, mês e total, pedidos a confirmar, produtos mais vendidos e amostras entregues |
+| **Registro de vendas** | Anúncio de venda confirmada em um canal escolhido pela equipe, com produto, comprador e valor |
+| **Personalização** | Nome, cor, logo, rodapé, texto do botão e aparência dos produtos |
+
+### Keys, campanhas e divulgação
+
+| Recurso | O que você configura |
+|---|---|
+| **Keys por produto ou plano** | Validades de 1 dia, 7 dias, 30 dias, 90 dias, 180 dias e 1 ano; geração vinculada ao ID informado pelo comprador |
+| **Controle de keys** | Uma geração por pedido/amostra; reenviar o mesmo ID recupera a mesma key, e a equipe pode liberar a troca de ID |
+| **Geração avulsa** | Gere uma key pelo painel sem depender de uma compra |
+| **Amostras grátis** | Campanhas com etapas, tópico privado, envio de prints e aprovação, rejeição ou pedido de informações |
+| **Autoaprovação opcional** | Libera a amostra quando encontra o mínimo configurado de imagens; conta anexos, sem analisar seu conteúdo |
+| **Anúncios programados** | Texto ou card de produto, horários/janelas de envio, repetição, menções configuráveis, pausa e envio imediato |
+| **YouTube via RSS** | Acompanhamento de canais, publicação de novos vídeos, aprovação opcional e envio manual de links ou do último vídeo |
+| **Limpeza de amostras** | Tratamento de tópicos inativos e limpeza dos pedidos pendentes expirados |
+
+### Administração dentro do Discord
+
+| Comando ou integração | Função |
+|---|---|
+| `/painel` | Central da loja: produtos, pedidos, relatórios, aparência, Pix, avisos, feedbacks, anúncios, amostras, vídeos e keys |
+| `/entregar` | Seleção de um pedido para confirmação e entrega manual |
+| `/embed` | Publicação de mensagens com título, descrição, cor e imagem |
+| `/limpar` | Limpeza de mensagens e de canais de ticket, com confirmação no fluxo de exclusão de tickets |
+| `/ia`, opcional via Groq | Criar canais/cargos, enviar mensagens, excluir canais e expulsar/banir membros; ações destrutivas pedem confirmação |
+| **Equipe autorizada** | IDs em `OWNER_ID` para as funções de dono; os comandos também usam as permissões definidas em cada módulo |
+| **Avisos no celular** | Integração opcional com ntfy para notificar pedidos a conferir |
+| **Persistência no Discord** | Configurações e registros em mensagens JSON de um canal privado; sem servidor de banco externo |
+| **Comandos automáticos** | Registro dos slash commands no servidor configurado quando o bot conecta |
+
+O [guia de uso](docs/GUIA-DE-USO.md) explica cada tela e as regras dos recursos. As integrações opcionais só funcionam quando suas credenciais e permissões estão configuradas.
+
+---
 
 ## Capturas da interface
 
@@ -36,23 +155,6 @@ Capturas fornecidas pelo responsável pelo projeto, com dados pessoais e operaci
 Essa tela foi fornecida como referência de outra instalação. **O histórico individual agregado por cliente não está implementado nesta cópia do código.** O canal de feedbacks descrito abaixo registra vendas confirmadas, uma mensagem por venda.
 
 </details>
-
-## Recursos
-
-| Recurso | Comportamento |
-|---|---|
-| Catálogo | Produtos, preços, estoque e planos configurados pelo `/painel` |
-| Pix manual | Copia e Cola com valor do pedido; confirmação pelo vendedor |
-| Z-Pay opcional | Criação de cobrança e consulta periódica para entrega automática |
-| Entrega | Mensagem, link, cargo e key de licença, conforme o produto |
-| Keys | Durações de 1 dia a 1 ano, vinculadas ao ID informado pelo comprador |
-| Amostras | Campanhas com tópicos privados e revisão de imagens |
-| Divulgação | Anúncios programados e vídeos do YouTube via RSS |
-| Administração | `/painel`, `/entregar`, `/embed`, `/limpar` e `/ia` opcional via Groq |
-| Persistência | Registros JSON em mensagens do canal `loja-dados`, sem banco externo |
-| Notificações | Canal de avisos e ntfy opcional |
-
-O botão **Já paguei** é uma solicitação de conferência: no fluxo manual, confirme o crédito no banco antes de entregar. A integração automática depende da resposta do gateway.
 
 ## Instalação
 
